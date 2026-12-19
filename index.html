@@ -76,7 +76,7 @@
   .hero-inner { max-width: 720px; margin: 0 auto; text-align: center; position: relative; z-index: 2; }
   .hero-tag { color: var(--clay); font-size: 1.05rem; display: block; margin-bottom: 10px; font-family: 'Fraunces', serif; font-style: italic; }
   .hero h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
-  .hero p.lead { margin-top: 16px; font-size: 1.08rem; max-width: 520px; margin: 16px auto 0; opacity: 0.85; }
+  .hero p.lead { font-size: 1.08rem; max-width: 520px; margin: 16px auto 0; opacity: 0.85; }
   .hero-cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 0.94rem; border: 1.5px solid transparent; transition: transform .15s; }
   .btn:active { transform: scale(0.97); }
@@ -239,23 +239,23 @@
   footer { text-align: center; padding: 36px 24px 44px; font-size: 0.85rem; opacity: 0.6; }
   footer .logo-mark.lg { margin-bottom: 12px; }
 
-/* --- música de fondo --- */
-.music-btn {
-  position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 50;
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 46px; padding: 0 16px 0 14px; border: none; border-radius: 999px;
-  background: var(--pine); color: #fff; font: 700 0.85rem 'Karla', sans-serif;
-  box-shadow: 0 6px 18px rgba(34,48,42,.28); cursor: pointer;
-  transition: transform .15s ease, background .2s ease;
-}
-.music-btn:active { transform: scale(.96); }
-.music-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
-.music-btn .ico-on { display: none; }
-.music-btn.on { background: var(--clay); }
-.music-btn.on .ico-on { display: block; }
-.music-btn.on .ico-off { display: none; }
-.music-btn.used { padding: 0 12px; }
-.music-btn.used .music-label { display: none; }
+  /* --- música de fondo --- */
+  .music-btn {
+    position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 46px; padding: 0 16px 0 14px; border: none; border-radius: 999px;
+    background: var(--pine); color: #fff; font: 700 0.85rem 'Karla', sans-serif;
+    box-shadow: 0 6px 18px rgba(34,48,42,.28); cursor: pointer;
+    transition: transform .15s ease, background .2s ease;
+  }
+  .music-btn:active { transform: scale(.96); }
+  .music-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .music-btn .ico-on { display: none; }
+  .music-btn.on { background: var(--clay); }
+  .music-btn.on .ico-on { display: block; }
+  .music-btn.on .ico-off { display: none; }
+  .music-btn.used { padding: 0 12px; }
+  .music-btn.used .music-label { display: none; }
 </style>
 </head>
 <body>
@@ -791,13 +791,14 @@
   </svg>
   <div>Sojuramaiju — Complejo Serrano | La Falda, Sierras de Córdoba</div>
 </footer>
-<audio id="bg-music" src="audio/musica-fondo.mp3" loop preload="none"></audio>
-<button class="music-btn" id="music-btn" aria-pressed="false" aria-label="Activar música">
+
+<audio id="bg-music" src="fotos/audio/musica-fondo.mp3" loop preload="metadata"></audio>
+<button type="button" class="music-btn" id="music-btn" aria-pressed="false" aria-label="Activar música">
   <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
   <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
   <span class="music-label">Música</span>
 </button>
-  
+
 <div class="lightbox" id="lightbox">
   <button class="lb-btn lb-close" aria-label="Cerrar">×</button>
   <button class="lb-btn lb-prev" aria-label="Foto anterior">‹</button>
@@ -902,31 +903,92 @@
     go(0);
   })();
 
-    // Música de fondo (botón flotante)
+  // Música de fondo (botón flotante)
   (function () {
     var audio = document.getElementById('bg-music');
     var btn = document.getElementById('music-btn');
+    var label = btn ? btn.querySelector('.music-label') : null;
     if (!audio || !btn) return;
+
     audio.volume = 0.3;
     var wasPlaying = false;
+    var errorTimer = null;
 
-    audio.addEventListener('play', function () {
-      btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', 'Pausar música');
-    });
-    audio.addEventListener('pause', function () {
-      btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Activar música');
-    });
-    btn.addEventListener('click', function () {
+    function setUI(playing) {
+      btn.classList.toggle('on', playing);
+      btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      btn.setAttribute('aria-label', playing ? 'Pausar música' : 'Activar música');
+    }
+
+    function showAudioError(msg) {
+      setUI(false);
+      btn.classList.remove('used');
+      if (label) {
+        clearTimeout(errorTimer);
+        label.textContent = msg;
+        errorTimer = setTimeout(function () {
+          label.textContent = 'Música';
+        }, 4000);
+      }
+    }
+
+    audio.addEventListener('playing', function () {
       btn.classList.add('used');
-      if (audio.paused) { audio.play().catch(function () {}); } else { audio.pause(); }
+      if (label) label.textContent = 'Música';
+      setUI(true);
     });
+
+    audio.addEventListener('pause', function () {
+      setUI(false);
+    });
+
+    audio.addEventListener('ended', function () {
+      setUI(false);
+    });
+
+    btn.addEventListener('click', function () {
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+
+      if (audio.error) {
+        audio.load();
+      }
+
+      var playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.then(function () {
+          btn.classList.add('used');
+          setUI(true);
+        }).catch(function (err) {
+          if (err.name === 'AbortError') {
+            setUI(false);
+            return;
+          }
+          console.error('No se pudo reproducir el audio:', err, audio.error);
+          if (audio.error || audio.networkState === 3 || err.name === 'NotSupportedError') {
+            showAudioError('No se encontró el MP3');
+          } else {
+            showAudioError('Audio bloqueado');
+          }
+        });
+      }
+    });
+
     // Se pausa al salir de la pestaña o de la app, y retoma al volver
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { wasPlaying = !audio.paused; audio.pause(); }
-      else if (wasPlaying) { audio.play().catch(function () {}); wasPlaying = false; }
+      if (document.hidden) {
+        wasPlaying = !audio.paused;
+        if (wasPlaying) audio.pause();
+      } else if (wasPlaying) {
+        wasPlaying = false;
+        audio.play().catch(function () {
+          setUI(false);
+        });
+      }
     });
   })();
-  
 </script>
 
 </body>
